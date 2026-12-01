@@ -525,5 +525,4 @@ src/
 
 ## License
 
-No license file is present in this repository. The licensing terms require
-confirmation from the project maintainers.
+This project is licensed under the [MIT License](LICENSE).

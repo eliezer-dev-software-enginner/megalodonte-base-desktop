@@ -146,3 +146,9 @@ owns an opt-in `fullScreen` flag. `Context` applies it on the entry route and
 `ScreenContextBase` reapplies it during navigation; regular routes explicitly
 restore windowed mode. Existing four/five-argument constructors remain windowed
 for source compatibility.
+
+## Publicação JitPack sem alterar o desenvolvimento local
+
+O build seleciona grupo, versão e coordenada do core pelo ambiente `JITPACK`.
+Assim, uma tag pode produzir `com.github.*` no JitPack, enquanto os comandos
+locais existentes continuam publicando as coordenadas `megalodonte:*`.

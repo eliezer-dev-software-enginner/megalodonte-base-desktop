@@ -54,9 +54,16 @@ not transparently support existing applications. The CLI opt-in is
 `megalodonte dev --native-host --worker-main your.package.WorkerMain`.
 See [design, API and validation status](docs/NATIVE_MESSAGING.md).
 
-## Installation (Maven Local)
+## Installation
 
-Use JDK 25. The included Gradle wrapper downloads Gradle 9.2.0. Publish the
+Generated applications use JitPack by default:
+
+```gradle
+repositories { mavenCentral(); maven { url = uri("https://jitpack.io") } }
+dependencies { implementation("com.github.eliezer-dev-software-enginner:megalodonte-base:0.0.0") }
+```
+
+For ecosystem development, use JDK 25. The included Gradle wrapper downloads Gradle 9.2.0. Publish the
 matching `megalodonte-core:1.0.0-beta` artifact to Maven Local first; it is a
 required API dependency. From this repository root, run:
 
@@ -68,7 +75,7 @@ The GitHub Pages workflow checks out `megalodonte-core` and publishes it to the
 runner's Maven Local before generating Javadoc; it does not depend on artifacts
 already present on the runner.
 
-Add this library to your project:
+Local consumers use:
 
 ```gradle
 repositories {

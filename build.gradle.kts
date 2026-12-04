@@ -6,12 +6,14 @@ plugins {
     id("org.openjfx.javafxplugin") version "0.1.0"
 }
 
-group = "megalodonte"
-version = "1.0.0-beta"
+val jitpackBuild = System.getenv("JITPACK") == "true"
+group = if (jitpackBuild) System.getenv("GROUP") else "megalodonte"
+version = if (jitpackBuild) System.getenv("VERSION") else "1.0.0-beta"
 
 repositories {
     mavenCentral()
     mavenLocal()
+    if (jitpackBuild) maven { url = uri("https://jitpack.io") }
 }
 
 java {
@@ -34,7 +36,8 @@ javafx {
 dependencies {
     implementation("com.google.code.gson:gson:2.11.0")
     implementation("org.fusesource.jansi:jansi:2.4.2")
-    api("megalodonte:megalodonte-core:1.0.0-beta")
+    api(if (jitpackBuild) "com.github.eliezer-dev-software-enginner:megalodonte-core:0.0.0"
+        else "megalodonte:megalodonte-core:1.0.0-beta")
     // Megalodonte ecosystem
     // (megalodonte-reactivity é adicionado em runtime via reflexão)
     

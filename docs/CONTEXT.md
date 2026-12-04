@@ -16,6 +16,9 @@
 - Translated remaining Portuguese comments to English (Animations.java, Context.java, KeyBind.java)
 - Hospedeiro nativo por mensageria: diagnóstico e primeira etapa experimental em [NATIVE_MESSAGING.md](NATIVE_MESSAGING.md). Primeira etapa validada ao final (10 testes unitários e integração com duas janelas), publicada no Maven Local. Ainda sem integração transparente com aplicações existentes.
 - CLI experimental: `megalodonte dev --native-host --worker-main ...` validado com inclusão/remoção de classe e campo novo, mantendo PID do hospedeiro e identidade de duas janelas. Exige API NativeWorker; o modo padrão não mudou.
+- Publicação JitPack usa `GROUP` e `VERSION` fornecidos pelo ambiente apenas
+  quando `JITPACK=true`; builds e publicações Maven Local preservam
+  `megalodonte:megalodonte-base-desktop:1.0.0-beta`.
 # Compilation-world clarification (2026-11-10)
 
 - The proposed JSON messaging maps the complete project into the isolated build world; it is not an application-specific UI protocol.

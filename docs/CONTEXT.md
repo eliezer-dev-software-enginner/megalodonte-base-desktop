@@ -4,6 +4,8 @@
 - JavaFX + Megalodonte (UI framework)
 
 ## Última alteração
+- README "Releasing" agora cobre MSIX: a identidade `[microsoft_store]` do
+  `packaging.toml` e o empacotamento no Windows (ou `--app-image` no Linux).
 - README agora tem a seção "Releasing": instaladores (AppImage, DEB, MSI, Flatpak)
   vêm da biblioteca separada `megalodonte-packaging`, com comandos de instalação,
   comandos de `scripts/package.py`, requisitos por sistema e o workflow compartilhado.

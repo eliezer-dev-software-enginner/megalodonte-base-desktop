@@ -141,7 +141,7 @@ public class Main {
 ## Releasing
 
 This repository supplies the runtime and screen APIs; it does not build
-installers. Producing an AppImage, DEB, Flatpak or MSI is the job of the
+installers. Producing an AppImage, DEB, Flatpak, MSI or MSIX is the job of the
 separate [`megalodonte-packaging`](https://github.com/eliezer-dev-software-enginner/megalodonte-packaging#readme)
 Python library, which reads the application's `packaging.toml` and drives
 `jdeps`, `jlink` and `jpackage`.
@@ -161,9 +161,12 @@ python3 scripts/package.py build app-image
 python3 scripts/package.py build appimage --run
 python3 scripts/package.py build deb
 python3 scripts/package.py build msi
+python3 scripts/package.py build msix
 python3 scripts/package.py version patch
 python3 scripts/package.py version release 1.2.0
 ```
+
+MSIX requires a `[microsoft_store]` section in `packaging.toml`.
 
 The adapter also imports the library from a sibling
 `framework/megalodonte-packaging/src` checkout or from the directory in
@@ -175,16 +178,19 @@ runtime. Outputs go to `dist/`, and building one format keeps the others.
 
 Packaging is host-specific and cross-packaging is not supported: Linux produces
 AppImage, DEB and Flatpak (the last one also requires an existing manifest in
-`packaging.toml`), while Windows produces MSI with the WiX Toolset. Each build
-needs a JDK with JMODs and a JavaFX SDK matching `packaging.toml`, set through
-`javafx.sdk` or `JAVAFX_MODULES_HOME` (not `JAVAFX_MODULES`). AppImage
-additionally needs `appimagetool`, DEB needs `fakeroot`, and Flatpak needs
-`flatpak` and `flatpak-builder`.
+`packaging.toml`), while Windows produces MSI with the WiX Toolset and MSIX with
+`makeappx` (Windows SDK) or `makemsix`. MSIX requires a `[microsoft_store]`
+product identity, and an existing Windows application image can be packed on
+Linux with `build msix --app-image DIR`. Each build needs a JDK with JMODs and a
+JavaFX SDK matching `packaging.toml`, set through `javafx.sdk` or
+`JAVAFX_MODULES_HOME` (not `JAVAFX_MODULES`). AppImage additionally needs
+`appimagetool`, DEB needs `fakeroot`, and Flatpak needs `flatpak` and
+`flatpak-builder`.
 
 The generated workflow calls the shared `megalodonte-packaging` workflow to
-build and attach AppImage, DEB and MSI to a GitHub Release on a `v*` tag or by
-manual dispatch; the tag must match the version in `packaging.toml`. Configure a
-GitHub remote and `contents: write` before pushing a tag.
+build and attach AppImage, DEB, MSI and MSIX to a GitHub Release on a `v*` tag or
+by manual dispatch; the tag must match the version in `packaging.toml`. Configure
+a GitHub remote and `contents: write` before pushing a tag.
 
 ## Real World Example
 

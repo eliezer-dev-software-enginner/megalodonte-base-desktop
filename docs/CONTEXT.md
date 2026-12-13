@@ -4,6 +4,9 @@
 - JavaFX + Megalodonte (UI framework)
 
 ## Última alteração
+- README agora tem a seção "Releasing": instaladores (AppImage, DEB, MSI, Flatpak)
+  vêm da biblioteca separada `megalodonte-packaging`, com comandos de instalação,
+  comandos de `scripts/package.py`, requisitos por sistema e o workflow compartilhado.
 - `RouteProps` now has an opt-in `fullScreen` flag for dedicated routes such as
   POS/kiosk screens. `LiveReload.applyRouteWindowMode` re-sends the route's mode
   from `Platform.runLater` after the stage is mapped, forcing a real property

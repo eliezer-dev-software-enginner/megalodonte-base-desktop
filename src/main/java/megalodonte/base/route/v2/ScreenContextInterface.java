@@ -15,7 +15,7 @@ import java.util.function.Consumer;
  * Screen-level context provided to each screen. Exposes navigation, route
  * parameters, scope and window spawning. Implemented by {@link ScreenContextBase}.
  */
-public interface ScreenContextInterface {
+public interface ScreenContextInterface extends megalodonte.contracts.ScreenContextContract {
 
     /**
      * Escopo de cancelamento vinculado a esta navegação: cancelado automaticamente pelo

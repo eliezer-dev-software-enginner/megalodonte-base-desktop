@@ -23,16 +23,35 @@ import java.util.Map;
 public final class ScreenManager {
     private static final Logger log = LoggerFactory.getLogger(ScreenManager.class);
 
+    /**
+     * The screen mounted on a stage together with its context, kept so the screen can be
+     * destroyed (scope cancelled, then {@code onDestroy()}) when it is replaced.
+     *
+     * @param screen the mounted screen
+     * @param ctx    the context created for it, owner of its cancellation scope
+     */
     private record ActiveScreen(ScreenComponent screen, ScreenContextInterface ctx) {}
 
     private final RouteTable table;
     private final Map<Stage, ActiveScreen> activeScreens = new HashMap<>();
     private final List<Stage> spawnedWindows = new ArrayList<>();
 
+    /**
+     * Creates a manager with no mounted screens.
+     *
+     * @param table routes resolved by {@link #resolve(String)}
+     */
     public ScreenManager(RouteTable table) {
         this.table = table;
     }
 
+    /**
+     * Resolves a navigated path through the shared {@link RouteTable}.
+     *
+     * @param path navigated path, e.g. {@code "user/123"}
+     * @return the matched route and its parameters
+     * @throws RouteNotFoundException if no route matches
+     */
     public RouteTable.ResolvedRoute resolve(String path) {
         return table.resolve(path);
     }
@@ -40,9 +59,27 @@ public final class ScreenManager {
     /**
      * Mounts a screen on the given stage, destroying any previously active
      * screen on that stage. Calls {@code onMount()} before returning.
+     * <p>
+     * Must run on the JavaFX Application Thread. Order: stop live-reload tracking of
+     * the stage; cancel the previous screen's scope and call its {@code onDestroy()};
+     * create a new {@link ScreenContextBase} with the route parameters; build the
+     * screen with the route's factory; {@code render()} it; start live-reload tracking
+     * of the new root; call {@code onMount()}. Nothing is attached to the stage here:
+     * when {@code onMount()} runs the view is not on screen yet, and the caller puts
+     * it on the stage afterwards.
+     * <p>
+     * If the factory fails, the previous screen has already been destroyed and the
+     * stage is left without an active screen.
      *
      * @param stage  the stage to host the screen (may be a brand-new spawned window)
+     * @param route  the route to mount
+     * @param params values of the route's dynamic segments
+     * @param router router passed to the new context for further navigation
      * @return the mounted view and its route props
+     * @throws RouteResolutionException if the route's factory throws
+     * @throws IllegalStateException if the screen's {@code render()} does not return a
+     *         {@link ComponentInterface}, or (in a live-reload session) its root is not
+     *         a {@link javafx.scene.Parent}
      */
     public RouteResult mount(Stage stage, Route route, Map<String, String> params, RouterBase router) {
         megalodonte.application.reload.LiveReload.untrack(stage);
@@ -75,7 +112,12 @@ public final class ScreenManager {
         return new RouteResult(view, route.props());
     }
 
-    /** Registers a window spawned via {@link ScreenContextBase#spawnWindow(String)}. */
+    /**
+     * Registers a window spawned via {@link ScreenContextBase#spawnWindow(String)}, so
+     * {@link #closeAllSpawned()} can close it later. Called after the window is shown.
+     *
+     * @param stage the spawned window
+     */
     public void registerSpawned(Stage stage) {
         spawnedWindows.add(stage);
     }
@@ -83,6 +125,11 @@ public final class ScreenManager {
     /**
      * Removes a spawned window from tracking and destroys its active screen.
      * Does not close the stage (used when the user closes the window).
+     * <p>
+     * Cancels the screen's scope before calling {@code onDestroy()}, like
+     * {@link #mount}. Safe to call for a stage that has no active screen.
+     *
+     * @param stage the window being closed
      */
     public void destroy(Stage stage) {
         megalodonte.application.reload.LiveReload.untrack(stage);
@@ -94,7 +141,11 @@ public final class ScreenManager {
         }
     }
 
-    /** Destroys every spawned window's screen and closes its stage. */
+    /**
+     * Destroys every spawned window's screen and closes its stage. Iterates over a copy
+     * because {@link #destroy(Stage)} removes entries. {@code Stage.close()} does not
+     * fire the window's close-request handler, so screens are not destroyed twice.
+     */
     public void closeAllSpawned() {
         log.info("Closing {} spawned window(s)", spawnedWindows.size());
         List<Stage> toClose = new ArrayList<>(spawnedWindows);
@@ -104,6 +155,21 @@ public final class ScreenManager {
         }
     }
 
+    /**
+     * Gets the view to show for a newly created screen.
+     * <p>
+     * A screen that is itself a {@link ComponentInterface} is used directly. A
+     * {@link ScreenComponent} is rendered through {@code LiveReload.render}, which in a
+     * development session also records the subscriptions created by {@code render()}.
+     * Any other object is rendered by calling its public {@code render()} method
+     * reflectively. Every failure is reported to {@link ErrorReporter} before being
+     * thrown.
+     *
+     * @param screen the screen returned by the route's factory
+     * @return the root component of the screen
+     * @throws IllegalStateException if the screen has no {@code render()}, it fails, or
+     *         it returns something other than a {@link ComponentInterface}
+     */
     private ComponentInterface<?> extractView(Object screen) {
         if (screen instanceof ComponentInterface<?> view) {
             log.debug("Screen implements ComponentInterface directly");

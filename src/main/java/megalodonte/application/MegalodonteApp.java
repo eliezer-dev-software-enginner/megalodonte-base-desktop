@@ -18,6 +18,11 @@ import java.util.function.Consumer;
  *     context.useRouter(AppRouter.build()).start();
  * });
  * }</pre>
+ * <p>
+ * Every {@code run} overload stores the handlers in {@link Bootstrap} and calls
+ * {@link Application#launch}, which blocks the calling thread until the JavaFX
+ * application exits and can be called only once per JVM. The context handler then
+ * runs on the JavaFX Application Thread.
  */
 public final class MegalodonteApp {
     private static final Logger log = LoggerFactory.getLogger(MegalodonteApp.class);
@@ -30,17 +35,32 @@ public final class MegalodonteApp {
 
     private static Context currentContext;
 
-    /** Returns the application context, available after {@link #run} has been called. @return the context */
+    /**
+     * Returns the application context. It is set by {@link Bootstrap#dispatch} on the
+     * JavaFX Application Thread, just before the context handler runs.
+     *
+     * @return the context, or {@code null} before bootstrap
+     */
     public static Context getCurrentContext() {
         return currentContext;
     }
 
-    /** Returns the command-line arguments passed to the application. @return the arguments array */
+    /**
+     * Returns the command-line arguments passed to the application.
+     *
+     * @return the raw arguments, or an empty array before bootstrap; the context's own
+     *         array is returned, not a copy
+     */
     public static String[] getArgs() {
         var ctx = currentContext;
         return ctx != null ? ctx.getArgs() : new String[0];
     }
 
+    /**
+     * Publishes the context created by {@link Bootstrap#dispatch}.
+     *
+     * @param context the application context
+     */
     static void setCurrentContext(Context context) {
         currentContext = context;
     }
@@ -76,6 +96,7 @@ public final class MegalodonteApp {
 
     /**
      * Launches the application using the default {@link JavaFXHost} launcher.
+     * Blocks until the application exits.
      *
      * @param contextHandler called once during bootstrap with the application {@link Context}
      * @param onEvent        called for framework events (e.g. {@link Event#CloseRequest})
@@ -88,7 +109,8 @@ public final class MegalodonteApp {
     }
 
     /**
-     * Launches the application using the default {@link JavaFXHost} launcher.
+     * Launches the application using the default {@link JavaFXHost} launcher, without
+     * an event handler. Blocks until the application exits.
      *
      * @param contextHandler called once during bootstrap with the application {@link Context}
      */
@@ -99,7 +121,8 @@ public final class MegalodonteApp {
     }
 
     /**
-     * Launches the application with command-line arguments.
+     * Launches the application with command-line arguments. Blocks until the
+     * application exits.
      *
      * @param args            command-line arguments forwarded to JavaFX
      * @param contextHandler  called once during bootstrap with the application {@link Context}
@@ -113,7 +136,8 @@ public final class MegalodonteApp {
     }
 
     /**
-     * Launches the application with command-line arguments.
+     * Launches the application with command-line arguments, without an event handler.
+     * Blocks until the application exits.
      *
      * @param args            command-line arguments forwarded to JavaFX
      * @param contextHandler  called once during bootstrap with the application {@link Context}
@@ -142,6 +166,13 @@ public final class MegalodonteApp {
      *     MegalodonteApp.run(AppHost.class, args, Main::start, Main::onEvent);
      * }
      * }</pre>
+     *
+     * @param appClass       the JavaFX application class to launch, normally an empty
+     *                       {@link MegalodonteApplication} subclass (another
+     *                       {@link Application} would bypass the framework bootstrap)
+     * @param args           command-line arguments forwarded to JavaFX
+     * @param contextHandler called once during bootstrap with the application {@link Context}
+     * @param onEvent        called for framework events
      */
     public static void run(Class<? extends Application> appClass, String[] args,
                             Consumer<Context> contextHandler, Consumer<Event> onEvent) {
@@ -151,12 +182,27 @@ public final class MegalodonteApp {
         Application.launch(appClass, args);
     }
 
+    /**
+     * Same as {@link #run(Class, String[], Consumer, Consumer)} without an event handler.
+     *
+     * @param appClass       the {@link MegalodonteApplication} subclass to launch
+     * @param args           command-line arguments forwarded to JavaFX
+     * @param contextHandler called once during bootstrap with the application {@link Context}
+     */
     public static void run(Class<? extends Application> appClass, String[] args, Consumer<Context> contextHandler) {
         log.info("Launching Megalodonte application via {} with {} args", appClass.getSimpleName(), args.length);
         Bootstrap.handler = contextHandler;
         Application.launch(appClass, args);
     }
 
+    /**
+     * Same as {@link #run(Class, String[], Consumer, Consumer)} without command-line
+     * arguments.
+     *
+     * @param appClass       the {@link MegalodonteApplication} subclass to launch
+     * @param contextHandler called once during bootstrap with the application {@link Context}
+     * @param onEvent        called for framework events
+     */
     public static void run(Class<? extends Application> appClass, Consumer<Context> contextHandler, Consumer<Event> onEvent) {
         log.info("Launching Megalodonte application via {}", appClass.getSimpleName());
         Bootstrap.handler = contextHandler;
@@ -164,6 +210,13 @@ public final class MegalodonteApp {
         Application.launch(appClass);
     }
 
+    /**
+     * Same as {@link #run(Class, String[], Consumer, Consumer)} without command-line
+     * arguments and without an event handler.
+     *
+     * @param appClass       the {@link MegalodonteApplication} subclass to launch
+     * @param contextHandler called once during bootstrap with the application {@link Context}
+     */
     public static void run(Class<? extends Application> appClass, Consumer<Context> contextHandler) {
         log.info("Launching Megalodonte application via {}", appClass.getSimpleName());
         Bootstrap.handler = contextHandler;

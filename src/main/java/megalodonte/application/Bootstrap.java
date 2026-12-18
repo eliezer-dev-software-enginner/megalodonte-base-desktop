@@ -21,6 +21,8 @@ import java.util.function.Consumer;
  *   <li>Application handler invocation</li>
  *   <li>Stage show</li>
  * </ol>
+ * The static fields are written by {@link MegalodonteApp} before
+ * {@link Application#launch} and read here on the JavaFX Application Thread.
  */
 public final class Bootstrap {
     private static final Logger log = LoggerFactory.getLogger(Bootstrap.class);
@@ -39,6 +41,11 @@ public final class Bootstrap {
     /**
      * Main bootstrap entry point. Wires the stage, loads fonts, creates the context,
      * invokes the application handler, and shows the stage.
+     * <p>
+     * Runs on the JavaFX Application Thread. The handler normally sets the first view
+     * (through {@link Context#useView} or a router), so the stage already has a scene
+     * when it is shown here. During a live-reload restart, saved bounds are applied
+     * before showing, and a primary window that was hidden stays hidden.
      *
      * @param appClass the concrete {@link Application} class (determines WM_CLASS on Linux)
      * @param stage    the primary JavaFX stage
@@ -87,12 +94,23 @@ public final class Bootstrap {
         log.info("Bootstrap dispatch complete, stage shown");
     }
 
-    /** @see #dispatch(Class, Stage, String[]) */
+    /**
+     * Bootstraps with the shared {@link JavaFXHost} class as the WM_CLASS source.
+     *
+     * @param stage the primary JavaFX stage
+     * @param args  command-line arguments
+     * @see #dispatch(Class, Stage, String[])
+     */
     public static void dispatch(Stage stage, String[] args) {
         dispatch(JavaFXHost.class, stage, args);
     }
 
-    /** @see #dispatch(Class, Stage, String[]) */
+    /**
+     * Bootstraps with {@link JavaFXHost} and no command-line arguments.
+     *
+     * @param stage the primary JavaFX stage
+     * @see #dispatch(Class, Stage, String[])
+     */
     public static void dispatch(Stage stage) {
         dispatch(stage, new String[0]);
     }
@@ -112,7 +130,11 @@ public final class Bootstrap {
      * Replacing the icon list also prevents stale route icons from accumulating while navigating.
      *
      * @param stage             stage whose icon should be updated
-     * @param routeIconPath     route-specific image URL, or {@code null} to use the app icon
+     * @param routeIconPath     route-specific image URL or classpath path, as accepted by
+     *                          {@link Image#Image(String)}; {@code null} or blank uses
+     *                          the app icon. The image is loaded synchronously
+     * @throws IllegalArgumentException if {@code routeIconPath} is not a valid URL and no
+     *         classpath resource has that name
      */
     public static void applyStageIcon(Stage stage, String routeIconPath) {
         stage.getIcons().clear();
@@ -128,6 +150,15 @@ public final class Bootstrap {
         }
     }
 
+    /**
+     * Looks up the icon configured with {@link MegalodonteApp#appIcon(String)} on the
+     * classpath. A leading {@code /} is removed because {@link ClassLoader#getResource}
+     * expects names without it; the thread's context class loader is preferred so
+     * resources of the application module are found.
+     *
+     * @return the icon URL, or {@code null} when no icon is configured or it does not
+     *         exist (a warning is logged)
+     */
     private static URL findAppIconResource() {
         if (appIconResourcePath == null || appIconResourcePath.isBlank()) {
             return null;
@@ -148,6 +179,11 @@ public final class Bootstrap {
         return resource;
     }
 
+    /**
+     * Publishes the display name as the {@code javafx.application.name} system property.
+     *
+     * @param stage primary stage; currently unused
+     */
     private static void applyAppName(Stage stage) {
         // JavaFX windows use Glass for their native identity. Initializing AWT here
         // starts a second X11 toolkit inside GTK startup and can leave the native
@@ -158,7 +194,10 @@ public final class Bootstrap {
 
 
     /**
-     * Dispatches a framework event to the registered event handler.
+     * Dispatches a framework event to the registered event handler. Runs synchronously
+     * on the caller's thread (the JavaFX Application Thread for
+     * {@link MegalodonteApp.Event#CloseRequest}); events are dropped when no handler is
+     * registered.
      *
      * @param event the event to dispatch (e.g. {@link MegalodonteApp.Event#CloseRequest})
      */

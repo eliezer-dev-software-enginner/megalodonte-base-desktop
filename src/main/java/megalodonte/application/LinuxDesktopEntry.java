@@ -40,8 +40,22 @@ import java.util.Locale;
  * starting.
  */
 final class LinuxDesktopEntry {
+    /** Static utility; not instantiable. */
     private LinuxDesktopEntry() {}
 
+    /**
+     * Writes the icon and the {@code <slug>-dev.desktop} entry for this app. Called by
+     * {@link Bootstrap#dispatch} on the JavaFX Application Thread, before the primary
+     * stage is shown, so the dock finds the entry when the window is mapped.
+     * Does nothing on non-Linux systems, when any argument is {@code null}, or when the
+     * icon resource does not exist; I/O failures are ignored.
+     *
+     * @param appName          display name; also the source of the file-name slug, e.g.
+     *                         {@code "My App"} becomes {@code my-app-dev.desktop}
+     * @param iconResourcePath classpath path of a PNG icon, with or without leading {@code /}
+     * @param startupWmClass   fully-qualified name of the launched
+     *                         {@link javafx.application.Application} subclass
+     */
     static void ensure(String appName, String iconResourcePath, String startupWmClass) {
         if (!isLinux() || appName == null || iconResourcePath == null || startupWmClass == null) return;
 
@@ -67,6 +81,18 @@ final class LinuxDesktopEntry {
         }
     }
 
+    /**
+     * Copies the icon resource to
+     * {@code ~/.local/share/icons/hicolor/256x256/apps}, under a content-hashed name. The
+     * directory says 256x256 regardless of the image's real size; the entry refers to the
+     * file by absolute path, so the size directory is only a location.
+     * Older hashed copies are never deleted.
+     *
+     * @param slug         file-name prefix derived from the app name
+     * @param resourcePath classpath path of the icon
+     * @return the written file, or {@code null} if the resource was not found
+     * @throws IOException if reading the resource or writing the file fails
+     */
     private static Path extractIcon(String slug, String resourcePath) throws IOException {
         ClassLoader classLoader = Thread.currentThread().getContextClassLoader();
         if (classLoader == null) classLoader = LinuxDesktopEntry.class.getClassLoader();
@@ -82,6 +108,16 @@ final class LinuxDesktopEntry {
         }
     }
 
+    /**
+     * Builds the icon file name from the slug and the first 6 bytes of the image's SHA-256,
+     * written as 12 hex characters, e.g. {@code my-app-1a2b3c4d5e6f.png}. A changed icon
+     * gets a new name, so GNOME cannot serve its cached copy of the old image.
+     *
+     * @param slug      file-name prefix
+     * @param iconBytes icon content
+     * @return the file name, always with a {@code .png} extension
+     * @throws IllegalStateException if the JVM has no SHA-256 implementation
+     */
     static String iconFileName(String slug, byte[] iconBytes) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(iconBytes);
@@ -91,14 +127,34 @@ final class LinuxDesktopEntry {
         }
     }
 
+    /**
+     * Resolves a path under the user's home directory.
+     *
+     * @param relativeDir directory relative to {@code user.home}
+     * @param fileName    file name inside it
+     * @return the absolute path
+     */
     private static Path appDataPath(String relativeDir, String fileName) {
         return Path.of(System.getProperty("user.home")).resolve(relativeDir).resolve(fileName);
     }
 
+    /**
+     * Lower-cases the app name and replaces every run of characters other than
+     * {@code a-z}/{@code 0-9} with a single {@code -}, e.g. {@code "Meu App 2!"} becomes
+     * {@code "meu-app-2-"}. Accented letters are replaced too.
+     *
+     * @param appName display name
+     * @return a name safe for file names
+     */
     private static String slug(String appName) {
         return appName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-");
     }
 
+    /**
+     * Detects Linux from the {@code os.name} system property.
+     *
+     * @return whether the JVM runs on Linux
+     */
     private static boolean isLinux() {
         return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("linux");
     }

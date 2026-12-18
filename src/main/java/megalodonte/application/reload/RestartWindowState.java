@@ -15,22 +15,68 @@ import java.nio.file.StandardCopyOption;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Session-local window metadata used only when a development child JVM restarts. */
+/**
+ * Session-local window metadata used only when a development child JVM restarts.
+ * <p>
+ * When a change cannot be hot-swapped, {@code megalodonte dev} asks the running app
+ * for a snapshot (see {@link LiveReload#snapshotForRestart()}), kills it and starts a
+ * new JVM, which reads the snapshot back so its windows reopen where they were. The
+ * file lives in the reload session directory given by {@link #SESSION_PROPERTY}.
+ */
 final class RestartWindowState {
+    /** System property, set by {@link ReloadAgent#premain}, holding the session directory. */
     static final String SESSION_PROPERTY = "megalodonte.live.session";
     private static final String FILE = "window-state.json";
 
+    /**
+     * Saved state of one framework-managed window.
+     *
+     * @param id         stable window identity: {@code "primary"} or {@code "window-N"}
+     *                   in spawn order
+     * @param x          screen x of the window, in JavaFX (logical) pixels
+     * @param y          screen y of the window
+     * @param width      window width, including decorations
+     * @param height     window height, including decorations
+     * @param maximized  whether the window was maximized
+     * @param fullScreen whether the window was in full-screen mode
+     * @param iconified  whether the window was minimized
+     * @param showing    whether the window was visible; a hidden window is not shown again
+     */
     record Window(String id, double x, double y, double width, double height,
                   boolean maximized, boolean fullScreen, boolean iconified, boolean showing) {}
+    /**
+     * Saved state of all windows of the application.
+     *
+     * @param applicationFocused whether one of the windows had the keyboard focus
+     * @param focusedWindow      id of that window, or {@code null}
+     * @param windows            saved windows by id, in capture order
+     */
     record Snapshot(boolean applicationFocused, String focusedWindow, Map<String, Window> windows) {}
 
+    /** Static utility; not instantiable. */
     private RestartWindowState() {}
 
+    /**
+     * Locates the snapshot file of the current session.
+     *
+     * @return {@code <session>/window-state.json}, or {@code null} outside a live-reload
+     *         session
+     */
     static Path file() {
         String session = System.getProperty(SESSION_PROPERTY);
         return session == null || session.isBlank() ? null : Path.of(session).resolve(FILE);
     }
 
+    /**
+     * Writes the snapshot as JSON (format version 1). Does nothing outside a session.
+     * <p>
+     * The JSON is written to a temporary file in the same directory and then moved over
+     * the target, atomically when the file system supports it, so the next JVM never
+     * reads a half-written file. The temporary file is deleted if anything fails.
+     *
+     * @param snapshot state to persist
+     * @throws IOException if the file cannot be written or moved
+     */
     static void write(Snapshot snapshot) throws IOException {
         Path target = file();
         if (target == null) return;
@@ -67,6 +113,13 @@ final class RestartWindowState {
         }
     }
 
+    /**
+     * Reads the snapshot written by the previous JVM of this session.
+     * Windows with a blank id, non-finite coordinates or a non-positive size are dropped.
+     *
+     * @return the snapshot, or {@code null} outside a session, when no file exists, when
+     *         its version is not 1, or when it cannot be parsed (a diagnostic is printed)
+     */
     static Snapshot read() {
         Path target = file();
         if (target == null || !Files.isRegularFile(target)) return null;
@@ -91,6 +144,14 @@ final class RestartWindowState {
         }
     }
 
+    /**
+     * Applies saved bounds and modes to a stage before it is shown. Bounds are set first,
+     * so un-maximizing or leaving full screen later returns to the saved size. Must run on
+     * the JavaFX Application Thread.
+     *
+     * @param stage  stage to configure
+     * @param window saved state; {@code null} leaves the stage unchanged
+     */
     static void restore(Stage stage, Window window) {
         if (window == null) return;
         Rectangle2D bounds = visibleBounds(window);
@@ -103,6 +164,12 @@ final class RestartWindowState {
         stage.setIconified(window.iconified());
     }
 
+    /**
+     * Checks that a decoded window can be applied to a stage.
+     *
+     * @param window decoded window
+     * @return whether it has an id, finite coordinates and a positive size
+     */
     private static boolean valid(Window window) {
         return window.id() != null && !window.id().isBlank()
                 && Double.isFinite(window.x()) && Double.isFinite(window.y())
@@ -110,7 +177,18 @@ final class RestartWindowState {
                 && window.width() > 0 && window.height() > 0;
     }
 
-    /** Keep a restored window reachable when monitors were disconnected between restarts. */
+    /**
+     * Keep a restored window reachable when monitors were disconnected between restarts.
+     * <p>
+     * If the saved rectangle intersects the visual bounds (screen minus task bars) of
+     * any current screen, it is used as is. Otherwise the window is centered on the
+     * primary screen, shrunk to fit: with a 1920 x 1040 visual area at (0, 0), a
+     * 2400 x 800 window saved on a monitor that is gone becomes 1920 x 800 at
+     * (0, (1040 - 800) / 2 = 120).
+     *
+     * @param window saved window
+     * @return bounds to apply
+     */
     private static Rectangle2D visibleBounds(Window window) {
         Rectangle2D requested = new Rectangle2D(window.x(), window.y(), window.width(), window.height());
         boolean visible = Screen.getScreens().stream().map(Screen::getVisualBounds)

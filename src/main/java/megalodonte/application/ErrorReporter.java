@@ -25,6 +25,13 @@ public final class ErrorReporter {
     /** Functional interface for error handling callbacks. */
     @FunctionalInterface
     public interface Handler {
+        /**
+         * Handles a reported error. Called on the thread that reported it, often a
+         * virtual thread of {@link megalodonte.base.async.Async}; use
+         * {@link megalodonte.base.UI#runOnUi(Runnable)} to show anything on screen.
+         *
+         * @param t the reported error
+         */
         void onError(Throwable t);
     }
 
@@ -34,10 +41,16 @@ public final class ErrorReporter {
 
     private static Handler handler = ErrorReporter::defaultHandler;
 
+    /** Static utility; not instantiable. */
     private ErrorReporter() {}
 
-    /** Registers the application-specific error handler. Called once at bootstrap.
-     * @param appHandler the error handler implementation
+    /**
+     * Registers the application-specific error handler. Called once at bootstrap;
+     * a later call replaces the previous handler.
+     *
+     * @param appHandler the error handler implementation; {@code null} is accepted but
+     *                   makes every later {@link #handle} fail with a
+     *                   {@link NullPointerException}
      */
     public static void register(Handler appHandler) {
         handler = appHandler;
@@ -45,6 +58,7 @@ public final class ErrorReporter {
 
     /**
      * Reports an error by logging it to file and delegating to the registered handler.
+     * Runs synchronously on the caller's thread, including the file write.
      *
      * @param t the throwable to report
      */
@@ -53,6 +67,12 @@ public final class ErrorReporter {
         handler.onError(t);
     }
 
+    /**
+     * Fallback handler used until {@link #register} is called: prints the message and the
+     * stack trace to stderr.
+     *
+     * @param t the reported error
+     */
     private static void defaultHandler(Throwable t) {
         // Fallback when the app hasn't registered anything — must never fail silently
         System.err.println("[ErrorReporter] No handler registered. Error: " + t.getMessage());
@@ -63,6 +83,10 @@ public final class ErrorReporter {
      * Appends the error with timestamp and stack trace to {@code ~/.megalodonte/errors.log}.
      * Creates the directory and file on first use. Failures are silently ignored —
      * error logging must never prevent the application from handling the error.
+     * Not synchronized: entries reported by several threads at the same time may
+     * interleave in the file.
+     *
+     * @param t the error to record
      */
     private static void logToFile(Throwable t) {
         try {

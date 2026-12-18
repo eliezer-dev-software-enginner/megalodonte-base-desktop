@@ -7,7 +7,12 @@ import javafx.scene.Node;
  * a {@link Ref} binding API similar to {@link Component}.
  */
 public abstract class IconInterface {
-    /** Returns the underlying JavaFX node for this icon. */
+    /**
+     * Returns the underlying JavaFX node for this icon, ready to be used as a graphic
+     * (for example in a {@code Button} or {@code Menu} item).
+     *
+     * @return the icon's JavaFX node
+     */
     public abstract Node getJavaFxNode();
 
     /**
@@ -29,6 +34,11 @@ public abstract class IconInterface {
      */
     public static IconInterface of(Node node) {
         return new IconInterface() {
+            /**
+             * Returns the wrapped node.
+             *
+             * @return the node given to {@link IconInterface#of(Node)}
+             */
             @Override
             public Node getJavaFxNode() {
                 return node;

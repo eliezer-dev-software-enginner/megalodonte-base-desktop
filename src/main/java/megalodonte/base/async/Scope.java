@@ -31,6 +31,9 @@ public final class Scope {
      * the race "onDestroy runs in the middle of task", which still depends on {@code task}
      * checking {@link #isCancelled()} at the right points (e.g. right before opening a
      * resource) or registering cleanup via {@link #onCancel}.
+     *
+     * @param task the work to run; failures go to
+     *             {@link megalodonte.application.ErrorReporter} through {@link Async#Run}
      */
     public void run(RunnableThrowing task) {
         Async.Run(() -> {
@@ -48,6 +51,13 @@ public final class Scope {
      * covers the case where the resource finished being acquired after {@link #cancel()}
      * already ran (e.g. connection that finished opening after the screen was already
      * destroyed).
+     * <p>
+     * Callbacks registered before cancellation run in registration order, on the thread
+     * that calls {@link #cancel()} (the JavaFX Application Thread when the router
+     * destroys a screen). A callback that throws is reported to
+     * {@link megalodonte.application.ErrorReporter} and does not stop the others.
+     *
+     * @param cleanup the release action, e.g. closing a connection
      */
     public void onCancel(Runnable cleanup) {
         boolean alreadyCancelled;
@@ -63,6 +73,9 @@ public final class Scope {
      * callbacks registered via {@link #onCancel} run now, on the same thread (synchronous,
      * just like {@code onDestroy()} — cancelling is cheap, the actual cleanup work is
      * each callback's responsibility).
+     * <p>
+     * Idempotent: only the first call runs the callbacks. They run outside the lock,
+     * so a callback may call {@link #onCancel} (it then runs immediately).
      */
     public void cancel() {
         List<Runnable> callbacks;
@@ -76,6 +89,12 @@ public final class Scope {
         for (Runnable cleanup : callbacks) runCleanup(cleanup);
     }
 
+    /**
+     * Runs one cleanup callback, reporting its failure instead of propagating it so the
+     * remaining callbacks still run.
+     *
+     * @param cleanup callback to run
+     */
     private void runCleanup(Runnable cleanup) {
         try {
             cleanup.run();
@@ -84,6 +103,12 @@ public final class Scope {
         }
     }
 
+    /**
+     * Returns whether {@link #cancel()} has run. Reads a volatile flag, so it is cheap and
+     * safe to poll from the worker thread between steps of a long task.
+     *
+     * @return {@code true} once the scope is cancelled; never goes back to {@code false}
+     */
     public boolean isCancelled() {
         return cancelled;
     }

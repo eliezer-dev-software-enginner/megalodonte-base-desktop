@@ -1,3 +1,14 @@
+/**
+ * JavaFX desktop base of the Megalodonte framework: application bootstrap and
+ * context, screen and route lifecycle, the component/props base classes, async
+ * helpers, animations and keyboard shortcuts, plus the development-only live reload
+ * and the experimental native window host.
+ * <p>
+ * {@code java.instrument} is a static (compile-time only) dependency: it is needed
+ * only when the live-reload agent is loaded with {@code -javaagent}.
+ * {@code megalodonte.application.messaging} is opened to Gson so it can deserialize
+ * the protocol records reflectively.
+ */
 module megalodonte.base.desktop {
     requires static java.instrument;
     requires transitive megalodonte.core;

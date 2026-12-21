@@ -60,7 +60,7 @@ Generated applications use JitPack by default:
 
 ```gradle
 repositories { mavenCentral(); maven { url = uri("https://jitpack.io") } }
-dependencies { implementation("com.github.eliezer-dev-software-enginner:megalodonte-base:0.0.0") }
+dependencies { implementation("com.github.eliezer-dev-software-enginner:megalodonte-base:0.0.3") }
 ```
 
 For ecosystem development, use JDK 25. The included Gradle wrapper downloads Gradle 9.2.0. Publish the

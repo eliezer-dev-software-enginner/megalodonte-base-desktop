@@ -307,7 +307,7 @@ the error to stderr in addition to the framework log.
 import megalodonte.base.route.Route;
 import megalodonte.base.route.RouteProps;
 import megalodonte.base.route.RouteTable;
-import megalodonte.router.v5.Router;
+import megalodonte.router.Router;
 import java.util.Set;
 import my_app.screens.HomeScreen;
 import my_app.screens.SettingsScreen;
@@ -345,7 +345,7 @@ megalodonte.application/
     ├── Context           # Application context
     └── Bootstrap         # Initialization bootstrap
 
-megalodonte.router.v5/ (separate module: megalodonte-router-desktop, navigation-only)
+megalodonte.router/ (separate module: megalodonte-router-desktop, navigation-only)
     └── Router            # navigateOnStage, navigateAndCloseOthers, mainStage
 
 megalodonte.base/
@@ -367,7 +367,7 @@ spawning; the router (v5) only navigates. Routes are defined with `Route` and `R
 import megalodonte.base.route.Route;
 import megalodonte.base.route.RouteProps;
 import megalodonte.base.route.RouteTable;
-import megalodonte.router.v5.Router;
+import megalodonte.router.Router;
 import java.util.Set;
 
 var routes = Set.of(
@@ -396,7 +396,7 @@ new RouteProps(1200, 620, "Point of sale", true, true)
 
 Route parameters are supported via `${param}` syntax.
 
-Screens receive a `ScreenContextInterface ctx` (from `megalodonte.base.route.v2`) in their
+Screens receive a `ScreenContextInterface ctx` (from `megalodonte.base.route`) in their
 constructor — use it to navigate and spawn:
 
 ```java

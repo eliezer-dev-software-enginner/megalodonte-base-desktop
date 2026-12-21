@@ -1,11 +1,11 @@
-package megalodonte.base.v2;
+package megalodonte.base;
 
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import megalodonte.base.components.Component;
-import megalodonte.base.route.v2.ScreenContextInterface;
+import megalodonte.base.route.ScreenContextInterface;
 
 import java.util.Arrays;
 import java.util.HashMap;

@@ -1,7 +1,7 @@
 package megalodonte.base.route;
 
 import megalodonte.base.components.ScreenComponent;
-import megalodonte.base.route.v2.ScreenContextInterface;
+import megalodonte.base.route.ScreenContextInterface;
 
 /**
  * Builds the screen of a {@link Route}. Usually a constructor reference such as

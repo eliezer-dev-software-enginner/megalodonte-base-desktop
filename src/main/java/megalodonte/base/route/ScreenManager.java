@@ -4,8 +4,8 @@ import javafx.stage.Stage;
 import megalodonte.application.ErrorReporter;
 import megalodonte.base.components.ComponentInterface;
 import megalodonte.base.components.ScreenComponent;
-import megalodonte.base.route.v2.ScreenContextBase;
-import megalodonte.base.route.v2.ScreenContextInterface;
+import megalodonte.base.route.ScreenContextBase;
+import megalodonte.base.route.ScreenContextInterface;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 

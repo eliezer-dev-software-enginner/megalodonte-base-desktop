@@ -7,5 +7,11 @@ package megalodonte.base.async;
  */
 @FunctionalInterface
 public interface RunnableThrowing {
+    /**
+     * Runs the task.
+     *
+     * @throws Exception any failure of the task; callers such as {@link Async#Run}
+     *         catch it and forward it to {@link megalodonte.application.ErrorReporter}
+     */
     void run() throws Exception;
 }

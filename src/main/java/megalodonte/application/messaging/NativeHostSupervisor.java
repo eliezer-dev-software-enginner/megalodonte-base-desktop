@@ -6,15 +6,54 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** CLI control channel for the experimental native host; stdout is JSON protocol. */
+/**
+ * CLI control channel for the experimental native host; stdout is JSON protocol.
+ * <p>
+ * A supervising tool starts this class as a process and sends, over stdin,
+ * {@code REPLACE} requests (a worker command line) and finally {@code CLOSE}. For every
+ * request it answers on stdout with a {@code RESULT} envelope whose status is
+ * {@code APPLIED} or {@code REJECTED}. All envelopes of this channel use generation 1.
+ */
 public final class NativeHostSupervisor {
+    /** Static utility; not instantiable. */
     private NativeHostSupervisor() {}
+    /**
+     * Body of a {@code REPLACE} request.
+     *
+     * @param command     worker executable and its arguments
+     * @param directory   working directory of the worker; must not be {@code null}
+     * @param environment variables added to the inherited environment
+     */
     record Launch(List<String> command, String directory, Map<String, String> environment) {}
+    /**
+     * Runs {@code callback} on the JavaFX Application Thread and waits for its result.
+     * Must not be called from the FX thread itself, or it deadlocks.
+     *
+     * @param callback work to run on the FX thread
+     * @param <T>      result type
+     * @return the callback's result
+     * @throws Exception {@link ExecutionException} wrapping the callback's failure, or
+     *         {@link InterruptedException} if the waiting thread is interrupted
+     */
     private static <T> T fx(Callable<T> callback) throws Exception {
         var task = new FutureTask<>(callback);
         Platform.runLater(task);
         return task.get();
     }
+    /**
+     * Starts JavaFX without a primary stage, keeps it alive when windows close
+     * ({@code implicitExit=false}) and serves supervisor requests until {@code CLOSE} or
+     * the end of stdin.
+     * <p>
+     * For each {@code REPLACE} it starts the new worker and waits for it to become active;
+     * then it makes closing any host window exit the whole process, and replies with the
+     * generation, the number of windows, an identity per window
+     * ({@code stageHash:sceneHash}, so the supervisor can verify the same native windows
+     * were reused) and the worker's PID. A shutdown hook force-kills workers if the JVM
+     * exits abruptly; it is removed after the normal cleanup in {@code finally}.
+     *
+     * @throws Exception protocol violations or failures that end the session
+     */
     static void main() throws Exception {
         var started = new CountDownLatch(1);
         Platform.startup(() -> { Platform.setImplicitExit(false); started.countDown(); });

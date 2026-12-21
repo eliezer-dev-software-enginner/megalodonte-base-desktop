@@ -19,11 +19,17 @@ import java.util.concurrent.Executors;
 public class Async {
     private static final Logger log = LoggerFactory.getLogger(Async.class);
     private static final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+    /** Static utility; not instantiable. */
     private Async(){}
 
     /**
      * Submits a task to run on a virtual thread. Exceptions are caught and
      * forwarded to {@link ErrorReporter#handle}.
+     * <p>
+     * Returns immediately. The task does not run on the JavaFX Application Thread, so
+     * it must not touch nodes directly; post UI updates with
+     * {@link megalodonte.base.UI#runOnUi(Runnable)}. The shared executor is never shut
+     * down; virtual threads do not keep the JVM alive.
      *
      * @param task the task to execute
      */

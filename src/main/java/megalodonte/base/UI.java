@@ -10,7 +10,12 @@ public final class UI {
 
     /**
      * Executes {@code task} on the JavaFX Application Thread.
-     * If already on the FX thread, runs immediately; otherwise schedules it.
+     * <p>
+     * Always defers through {@link Platform#runLater}, even when called on the FX
+     * thread: the task runs on a later pulse, after the current event handler returns,
+     * never immediately. This is what callers such as {@code InputBase} rely on to
+     * request focus only after the node has been attached and laid out. Tasks run in
+     * submission order. Requires the JavaFX toolkit to be started.
      *
      * @param task the runnable to execute on the FX thread
      */

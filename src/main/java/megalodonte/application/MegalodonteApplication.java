@@ -31,6 +31,18 @@ import javafx.stage.Stage;
  * }</pre>
  */
 public abstract class MegalodonteApplication extends Application {
+    /**
+     * JavaFX entry point, called on the JavaFX Application Thread after the toolkit has
+     * started. Routes the primary stage's close request to the application as
+     * {@link MegalodonteApp.Event#CloseRequest}; the handler receives only the enum and
+     * cannot veto the JavaFX event, so the window closes after it returns. Then it
+     * hands the stage and the raw command-line arguments to
+     * {@link Bootstrap#dispatch(Class, Stage, String[])}, passing {@code getClass()} so
+     * the WM_CLASS reported on Linux matches the {@code .desktop} entry.
+     * Final so that subclasses stay empty and only provide a distinct class name.
+     *
+     * @param primaryStage the primary stage created by JavaFX
+     */
     @Override
     public final void start(Stage primaryStage) {
         primaryStage.setOnCloseRequest(e -> Bootstrap.dispatchEvent(MegalodonteApp.Event.CloseRequest));

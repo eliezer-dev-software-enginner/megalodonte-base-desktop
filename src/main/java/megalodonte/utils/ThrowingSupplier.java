@@ -7,5 +7,11 @@ package megalodonte.utils;
  */
 @FunctionalInterface
 public interface ThrowingSupplier<T> {
+    /**
+     * Produces a value.
+     *
+     * @return the produced value
+     * @throws Exception any failure while producing the value
+     */
     T get() throws Exception;
 }

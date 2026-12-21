@@ -29,8 +29,6 @@ module megalodonte.base.desktop {
     exports megalodonte.base.async;
     exports megalodonte.base.components;
     exports megalodonte.base.route;
-    exports megalodonte.base.route.v2;
     exports megalodonte.platform.javafx;
-    exports megalodonte.base.v2;
     exports megalodonte.utils;
 }

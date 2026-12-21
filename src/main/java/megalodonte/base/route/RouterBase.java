@@ -8,7 +8,7 @@ import megalodonte.application.Context;
  * Implemented by the concrete router in {@code megalodonte-router}.
  *
  * <p>Navigation-only: route storage lives in {@link RouteTable} and window
- * spawning lives in {@code megalodonte.base.route.v2.ScreenContextBase}.</p>
+ * spawning lives in {@code megalodonte.base.route.ScreenContextBase}.</p>
  */
 public interface RouterBase {
     /**
@@ -32,7 +32,7 @@ public interface RouterBase {
     /**
      * Mounts the route for {@code path} on {@code selfStage}, destroying the screen
      * currently mounted there. Only mounts; applying the view to the stage is done by
-     * the caller ({@link megalodonte.base.route.v2.ScreenContextBase}).
+     * the caller ({@link megalodonte.base.route.ScreenContextBase}).
      *
      * @param path      navigated path, e.g. {@code "user/123"}
      * @param selfStage stage whose screen is replaced

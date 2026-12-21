@@ -1,4 +1,4 @@
-package megalodonte.base.route.v2;
+package megalodonte.base.route;
 
 import javafx.animation.FadeTransition;
 import javafx.application.Platform;

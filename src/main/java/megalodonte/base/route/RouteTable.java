@@ -6,7 +6,7 @@ import java.util.Set;
 
 /**
  * Stores the route definitions and the entrypoint. Owns route matching, so both
- * the router (navigation) and {@link megalodonte.base.route.v2.ScreenContextBase}
+ * the router (navigation) and {@link megalodonte.base.route.ScreenContextBase}
  * (spawn) resolve routes through the same registry.
  */
 public final class RouteTable {

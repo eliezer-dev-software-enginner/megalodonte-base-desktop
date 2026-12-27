@@ -1,1 +1,1 @@
-rootProject.name = "megalodonte-base-desktop"
+rootProject.name = "megalodonte-components-desktop"

@@ -79,6 +79,10 @@ public final class Bootstrap {
 
         var context = new Context(stage, args);
         MegalodonteApp.setCurrentContext(context);
+        stage.setOnCloseRequest(e -> {
+            context.close();
+            dispatchEvent(MegalodonteApp.Event.CloseRequest);
+        });
 
         if (handler != null) {
             log.debug("Invoking application handler");

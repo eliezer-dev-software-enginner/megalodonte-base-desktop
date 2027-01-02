@@ -113,23 +113,55 @@ public final class LiveReload {
     }
 
     /**
-     * Track only framework-managed, currently rendered screens, on the FX thread.
+     * Track the currently rendered screen on the FX thread.
      * <p>
-     * In a session: assigns the stage a {@code "window-N"} identity if it has none,
-     * stores the screen with its root and render scope, and releases the subscriptions
-     * of the binding it replaces.
+     * Always stores the screen/root binding so framework code can refresh the
+     * current screen, including outside a live-reload session. In a live-reload
+     * session it also assigns a window identity for restart/reload.
      *
      * @param stage  stage that shows (or will show) {@code root}
      * @param screen screen that produced {@code root}
      * @param root   root returned by {@link #render}
      */
     public static void track(Stage stage, ScreenComponent screen, Parent root) {
+        Binding binding = binding(screen, root);
         if (ReloadAgent.isActive()) {
             stage.getProperties().computeIfAbsent(WINDOW_ID, ignored -> "window-" + (++secondaryWindowSequence));
-            Binding binding = binding(screen, root);
-            var previous = stage.getProperties().put(KEY, binding);
-            TRACKED_STAGES.put(stage, Boolean.TRUE);
-            if (previous instanceof Binding old) release(old);
+        }
+        var previous = stage.getProperties().put(KEY, binding);
+        TRACKED_STAGES.put(stage, Boolean.TRUE);
+        if (previous instanceof Binding old) release(old);
+    }
+
+    /**
+     * Re-renders the screen currently tracked on {@code stage}, keeping the stage's
+     * scene, size and position. No-op when there is no tracked screen or scene.
+     * <p>
+     * Works outside a live-reload session: it only renders the current screen again
+     * and swaps the scene root.
+     *
+     * @param stage stage whose current screen should be refreshed
+     */
+    public static void refresh(Stage stage) {
+        if (stage.getScene() == null) return;
+        Object value = stage.getProperties().get(KEY);
+        if (!(value instanceof Binding binding)) return;
+        ScreenComponent screen = binding.screen();
+        Parent root = (Parent) render(screen).getJavaFxNode();
+        stage.getScene().setRoot(root);
+        track(stage, screen, root);
+    }
+
+    /**
+     * Re-renders every tracked screen, keeping each stage's scene, size and position.
+     * No-op for stages without a tracked screen or scene.
+     * <p>
+     * Works outside a live-reload session: it only renders tracked screens again and
+     * swaps their scene roots.
+     */
+    public static void refreshAll() {
+        for (Stage stage : List.copyOf(TRACKED_STAGES.keySet())) {
+            refresh(stage);
         }
     }
 

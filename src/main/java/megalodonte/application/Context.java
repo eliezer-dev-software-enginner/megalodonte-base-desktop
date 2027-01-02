@@ -10,6 +10,11 @@ import megalodonte.base.route.RouteResult;
 import megalodonte.base.route.RouterBase;
 import megalodonte.base.scale.ScaleProvider;
 import megalodonte.base.theme.ThemeManager;
+import megalodonte.contracts.ApplicationContextContract;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 
 /**
@@ -19,7 +24,7 @@ import megalodonte.base.theme.ThemeManager;
  * Created once by {@link Bootstrap#dispatch} and passed to the application handler
  * via {@link MegalodonteApp#run}.
  */
-public final class Context {
+public final class Context implements ApplicationContextContract {
     /**
      * Describes the JavaFX backend for portable code.
      *
@@ -30,6 +35,9 @@ public final class Context {
 
     private final Stage stage;
     private final String[] args;
+    private final List<Runnable> cleanups = new ArrayList<>();
+    private ScreenComponent currentScreen;
+    private boolean closed;
     /**
      * Default scene size, in pixels, used by {@link #useView(ScreenComponent)} and the
      * deprecated {@link #useView(ComponentInterface)}. Not scaled by
@@ -124,6 +132,7 @@ public final class Context {
     public void useView(ScreenComponent component, double sceneWidth, double sceneHeight) {
         if (!Double.isFinite(sceneWidth) || !Double.isFinite(sceneHeight) || sceneWidth <= 0 || sceneHeight <= 0)
             throw new IllegalArgumentException("Scene dimensions must be finite and positive");
+       currentScreen = component;
        var parentLayout = (Parent) megalodonte.application.reload.LiveReload.render(component).getJavaFxNode();
         var scene = new Scene(parentLayout, sceneWidth, sceneHeight);
         ThemeManager.applyFontFamily(scene);
@@ -163,6 +172,7 @@ public final class Context {
             useView(component);
             return;
         }
+        currentScreen = component;
         var parentLayout = (Parent) megalodonte.application.reload.LiveReload.render(component).getJavaFxNode();
         scene.setRoot(parentLayout);
         megalodonte.application.reload.LiveReload.track(stage, component, parentLayout);
@@ -188,6 +198,49 @@ public final class Context {
             stage.setX(bounds.getMinX() + Math.max(0, (bounds.getWidth() - stage.getScene().getWidth()) / 2));
             stage.setY(bounds.getMinY() + Math.max(0, (bounds.getHeight() - stage.getScene().getHeight()) / 2));
         }
+    }
+
+    /** Registers cleanup to run when this context closes.
+     * <p>Cleanups run in reverse registration order. A failing cleanup does not stop
+     * the others; the first failure is rethrown with later ones suppressed.</p>
+     * @param cleanup cleanup action
+     */
+    @Override
+    public void onClose(Runnable cleanup) {
+        cleanups.add(Objects.requireNonNull(cleanup));
+    }
+
+    /**
+     * Re-renders the currently tracked screen(s) without calling mount/destroy hooks.
+     * <p>
+     * Refreshes every tracked window (primary and spawned windows). Works in normal
+     * execution, outside live-reload mode: it only renders the current screen again and
+     * swaps the scene root.
+     * <p>
+     * No-op before the first screen.
+     */
+    @Override
+    public void refreshView() {
+        megalodonte.application.reload.LiveReload.refreshAll();
+    }
+
+    /**
+     * Runs registered cleanups in reverse order. Called by the bootstrap when the
+     * primary stage closes.
+     */
+    void close() {
+        if (closed) return;
+        closed = true;
+        RuntimeException failure = null;
+        for (int i = cleanups.size() - 1; i >= 0; i--) {
+            try { cleanups.get(i).run(); }
+            catch (RuntimeException error) {
+                if (failure == null) failure = error;
+                else failure.addSuppressed(error);
+            }
+        }
+        cleanups.clear();
+        if (failure != null) throw failure;
     }
 
     /**
